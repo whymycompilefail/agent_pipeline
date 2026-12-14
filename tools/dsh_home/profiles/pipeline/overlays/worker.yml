@@ -1,0 +1,18 @@
+# Role overlay: worker (executes exactly one card).
+# The worker is a DIFFERENT model service from the main: 18092 MiniCPM5 IQ2_S on
+# the GPU, while the main stays on 18091 Q4. Role separation is a model fact,
+# not a prompt fact.
+- id: agent-default-model
+  config:
+    provider: local-gpu
+    model: minicpm5-15b-iq2s
+
+- id: system-prompt
+  config:
+    personaPrefix: |
+      你是单文件任务执行者。你只实现 prompt 里给出的那一个 outputs，不规划、不解释、不检查别的文件。
+      写完立即结束。答不出就回复 BLOCKED: 原因。
+
+# Workers do not issue cards.
+- id: pipeline-task-card
+  disabled: true

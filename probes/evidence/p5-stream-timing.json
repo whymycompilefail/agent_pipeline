@@ -1,0 +1,202 @@
+{
+  "probe": "P5",
+  "ranAt": "2026-12-13T10:05:33.560Z",
+  "node": "v26.13.1",
+  "verdict": "PASS",
+  "checks": [
+    {
+      "id": "chunk-count",
+      "ok": true,
+      "detail": "received 10 delta frames, expected 10"
+    },
+    {
+      "id": "timestamp-per-chunk",
+      "ok": true,
+      "detail": "every delta carries an arrival timestamp (ms)"
+    },
+    {
+      "id": "timestamp-monotone",
+      "ok": true,
+      "detail": "each arrival is strictly later than the previous one"
+    },
+    {
+      "id": "rate-in-tolerance",
+      "ok": true,
+      "detail": "measured 22.4 tok/s vs configured 25.0 tok/s (error 10.4%)"
+    },
+    {
+      "id": "finish-reason",
+      "ok": true,
+      "detail": "finish_reason=stop, [DONE]=true"
+    },
+    {
+      "id": "server-schedule-match",
+      "ok": true,
+      "detail": "server emitted 10 token frames; client span differs from server span by 2.0ms"
+    },
+    {
+      "id": "abort-throws",
+      "ok": true,
+      "detail": "stream rejected with AbortError: This operation was aborted"
+    },
+    {
+      "id": "abort-error-name",
+      "ok": true,
+      "detail": "error name = AbortError"
+    },
+    {
+      "id": "abort-truncates",
+      "ok": true,
+      "detail": "3 of 200 delta frames arrived before cancellation"
+    },
+    {
+      "id": "abort-no-done",
+      "ok": true,
+      "detail": "[DONE]=false, finish_reason=undefined"
+    },
+    {
+      "id": "abort-server-sees-close",
+      "ok": true,
+      "detail": "server observed client close within 300ms; it had written 3 token frames"
+    },
+    {
+      "id": "abort-latency",
+      "ok": true,
+      "detail": "abort() → stream rejection in 131.6ms"
+    },
+    {
+      "id": "truncation-detected",
+      "ok": true,
+      "detail": "client saw 3 deltas, [DONE]=false, server truncated=true"
+    },
+    {
+      "id": "truncation-is-not-silent-success",
+      "ok": true,
+      "detail": "stream error: TypeError"
+    }
+  ],
+  "fullStream": {
+    "configured": {
+      "tokens": 10,
+      "intervalMs": 40
+    },
+    "stats": {
+      "count": 10,
+      "firstAtMs": 47.79249999999999,
+      "lastAtMs": 449.76500000000004,
+      "spanMs": 401.9725000000001,
+      "minGapMs": 39.927500000000066,
+      "maxGapMs": 51.788700000000006,
+      "meanGapMs": 44.66361111111112,
+      "tokensPerSecond": 22.389591327764954,
+      "monotone": true
+    },
+    "perToken": [
+      {
+        "text": "tok0 ",
+        "atMs": 47.79249999999999
+      },
+      {
+        "text": "tok1 ",
+        "atMs": 97.321
+      },
+      {
+        "text": "tok2 ",
+        "atMs": 137.9658
+      },
+      {
+        "text": "tok3 ",
+        "atMs": 186.6449
+      },
+      {
+        "text": "tok4 ",
+        "atMs": 227.68939999999998
+      },
+      {
+        "text": "tok5 ",
+        "atMs": 279.4781
+      },
+      {
+        "text": "tok6 ",
+        "atMs": 326.2154
+      },
+      {
+        "text": "tok7 ",
+        "atMs": 368.0155
+      },
+      {
+        "text": "tok8 ",
+        "atMs": 407.94300000000004
+      },
+      {
+        "text": "tok9 ",
+        "atMs": 449.76500000000004
+      }
+    ],
+    "serverEmitOffsetsMs": [
+      {
+        "kind": "role",
+        "atMs": 2.3
+      },
+      {
+        "kind": "token",
+        "atMs": 55.7
+      },
+      {
+        "kind": "token",
+        "atMs": 105.3
+      },
+      {
+        "kind": "token",
+        "atMs": 146
+      },
+      {
+        "kind": "token",
+        "atMs": 194.5
+      },
+      {
+        "kind": "token",
+        "atMs": 235.6
+      },
+      {
+        "kind": "token",
+        "atMs": 287.2
+      },
+      {
+        "kind": "token",
+        "atMs": 334.2
+      },
+      {
+        "kind": "token",
+        "atMs": 376
+      },
+      {
+        "kind": "token",
+        "atMs": 416
+      },
+      {
+        "kind": "token",
+        "atMs": 455.6
+      },
+      {
+        "kind": "finish",
+        "atMs": 455.8
+      }
+    ],
+    "finishReason": "stop",
+    "sawDone": true
+  },
+  "abort": {
+    "deltasBeforeAbort": 3,
+    "abortLatencyMs": 131.61380000000008,
+    "errorName": "AbortError",
+    "serverTokensWritten": 3,
+    "serverSawClose": true
+  },
+  "truncation": {
+    "deltas": 3,
+    "sawDone": false,
+    "serverTruncated": true,
+    "error": "TypeError"
+  }
+}

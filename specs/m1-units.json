@@ -1,0 +1,237 @@
+{
+  "card_version": 1,
+  "fixture": "tasks/game-m1-hub-gacha.json",
+  "cwd": "D:/game_engine",
+  "note": "参考任务图：只规定单元边界、依赖、tier 与卡内验收。contract 文本必须由主编从 fixture 逐字复制，不得改写。",
+  "units": [
+    {
+      "id": "U01",
+      "goal": "把 GameState 改造成 M1 字段结构",
+      "outputs": [{ "path": "game/scripts/autoload/GameState.gd", "op": "modify" }],
+      "deps": [],
+      "model_tier": "large",
+      "contract_ref": "tasks/game-m1-hub-gacha.json#GameState",
+      "context_files": ["game/scripts/autoload/GameState.gd", "game/scripts/data/CharacterDef.gd"],
+      "acceptance": [
+        { "type": "regex_present", "path": "game/scripts/autoload/GameState.gd", "pattern": "var roster" },
+        { "type": "regex_present", "path": "game/scripts/autoload/GameState.gd", "pattern": "var team" },
+        { "type": "regex_present", "path": "game/scripts/autoload/GameState.gd", "pattern": "var pity_counters" },
+        { "type": "regex_present", "path": "game/scripts/autoload/GameState.gd", "pattern": "var unlocked_pools" },
+        { "type": "regex_present", "path": "game/scripts/autoload/GameState.gd", "pattern": "var currency" },
+        { "type": "no_forbidden_pattern", "path": "game/scripts/autoload/GameState.gd", "pattern": "^class_name" }
+      ]
+    },
+    {
+      "id": "U02",
+      "goal": "给 EventBus 增加 M1 信号",
+      "outputs": [{ "path": "game/scripts/autoload/EventBus.gd", "op": "modify" }],
+      "deps": [],
+      "model_tier": "large",
+      "contract_ref": "tasks/game-m1-hub-gacha.json#EventBus",
+      "context_files": ["game/scripts/autoload/EventBus.gd"],
+      "acceptance": [
+        { "type": "regex_present", "path": "game/scripts/autoload/EventBus.gd", "pattern": "gacha_pulled" },
+        { "type": "regex_present", "path": "game/scripts/autoload/EventBus.gd", "pattern": "currency_changed" },
+        { "type": "regex_present", "path": "game/scripts/autoload/EventBus.gd", "pattern": "team_changed" },
+        { "type": "regex_present", "path": "game/scripts/autoload/EventBus.gd", "pattern": "save_completed" },
+        { "type": "regex_present", "path": "game/scripts/autoload/EventBus.gd", "pattern": "toast_requested" },
+        { "type": "no_forbidden_pattern", "path": "game/scripts/autoload/EventBus.gd", "pattern": "^class_name" }
+      ]
+    },
+    {
+      "id": "U03",
+      "goal": "实现 GachaService 的抽卡规则",
+      "outputs": [{ "path": "game/scripts/autoload/GachaService.gd", "op": "create" }],
+      "deps": ["U01", "U02"],
+      "model_tier": "large",
+      "contract_ref": "tasks/game-m1-hub-gacha.json#GachaService",
+      "context_files": [
+        "game/scripts/autoload/GameState.gd",
+        "game/scripts/autoload/EventBus.gd",
+        "game/data/pools.json",
+        "game/scripts/data/GachaPoolDef.gd"
+      ],
+      "acceptance": [
+        { "type": "regex_present", "path": "game/scripts/autoload/GachaService.gd", "pattern": "func set_seed" },
+        { "type": "regex_present", "path": "game/scripts/autoload/GachaService.gd", "pattern": "func get_pity" },
+        { "type": "regex_present", "path": "game/scripts/autoload/GachaService.gd", "pattern": "func pull" },
+        { "type": "regex_present", "path": "game/scripts/autoload/GachaService.gd", "pattern": "RandomNumberGenerator" },
+        { "type": "no_forbidden_pattern", "path": "game/scripts/autoload/GachaService.gd", "pattern": "^class_name" }
+      ]
+    },
+    {
+      "id": "U04",
+      "goal": "实现 SaveManager 的原子存档",
+      "outputs": [{ "path": "game/scripts/autoload/SaveManager.gd", "op": "create" }],
+      "deps": ["U01", "U02"],
+      "model_tier": "large",
+      "contract_ref": "tasks/game-m1-hub-gacha.json#SaveManager",
+      "context_files": ["game/scripts/autoload/GameState.gd", "game/scripts/autoload/EventBus.gd"],
+      "acceptance": [
+        { "type": "regex_present", "path": "game/scripts/autoload/SaveManager.gd", "pattern": "func save_slot" },
+        { "type": "regex_present", "path": "game/scripts/autoload/SaveManager.gd", "pattern": "func load_slot" },
+        { "type": "regex_present", "path": "game/scripts/autoload/SaveManager.gd", "pattern": "func delete_slot" },
+        { "type": "regex_present", "path": "game/scripts/autoload/SaveManager.gd", "pattern": "func list_slots" },
+        { "type": "regex_present", "path": "game/scripts/autoload/SaveManager.gd", "pattern": "\\.tmp" },
+        { "type": "regex_present", "path": "game/scripts/autoload/SaveManager.gd", "pattern": "rename_absolute" },
+        { "type": "no_forbidden_pattern", "path": "game/scripts/autoload/SaveManager.gd", "pattern": "^class_name" }
+      ]
+    },
+    {
+      "id": "U05",
+      "goal": "实现 Hub 页面与场景",
+      "outputs": [
+        { "path": "game/scripts/ui/HubView.gd", "op": "create" },
+        { "path": "game/scenes/hub/Hub.tscn", "op": "create" }
+      ],
+      "deps": ["U01", "U02"],
+      "model_tier": "large",
+      "contract_ref": "tasks/game-m1-hub-gacha.json#Hub",
+      "context_files": ["game/scripts/autoload/GameState.gd", "game/scripts/autoload/EventBus.gd"],
+      "acceptance": [
+        { "type": "regex_present", "path": "game/scripts/ui/HubView.gd", "pattern": "goto\\(" },
+        { "type": "regex_present", "path": "game/scripts/ui/HubView.gd", "pattern": "toast_requested" },
+        { "type": "regex_present", "path": "game/scenes/hub/Hub.tscn", "pattern": "HubView\\.gd" },
+        { "type": "no_forbidden_pattern", "path": "game/scenes/hub/Hub.tscn", "pattern": "res://game/" },
+        { "type": "scene_tree_resolves", "path": "game/scenes/hub/Hub.tscn" }
+      ]
+    },
+    {
+      "id": "U06",
+      "goal": "实现 Gacha 页面与场景",
+      "outputs": [
+        { "path": "game/scripts/ui/GachaView.gd", "op": "create" },
+        { "path": "game/scenes/gacha/Gacha.tscn", "op": "create" }
+      ],
+      "deps": ["U01", "U03"],
+      "model_tier": "large",
+      "contract_ref": "tasks/game-m1-hub-gacha.json#Gacha",
+      "context_files": [
+        "game/scripts/autoload/GachaService.gd",
+        "game/data/pools.json",
+        "game/scripts/data/GachaPoolDef.gd"
+      ],
+      "acceptance": [
+        { "type": "regex_present", "path": "game/scripts/ui/GachaView.gd", "pattern": "GachaService" },
+        { "type": "regex_present", "path": "game/scripts/ui/GachaView.gd", "pattern": "pity" },
+        { "type": "regex_present", "path": "game/scenes/gacha/Gacha.tscn", "pattern": "GachaView\\.gd" },
+        { "type": "no_forbidden_pattern", "path": "game/scenes/gacha/Gacha.tscn", "pattern": "res://game/" },
+        { "type": "scene_tree_resolves", "path": "game/scenes/gacha/Gacha.tscn" }
+      ]
+    },
+    {
+      "id": "U07",
+      "goal": "实现 Roster 页面与场景",
+      "outputs": [
+        { "path": "game/scripts/ui/RosterView.gd", "op": "create" },
+        { "path": "game/scenes/roster/Roster.tscn", "op": "create" }
+      ],
+      "deps": ["U01"],
+      "model_tier": "small",
+      "contract_ref": "tasks/game-m1-hub-gacha.json#Roster",
+      "context_files": ["game/scripts/autoload/GameState.gd", "game/data/starter_characters.json"],
+      "acceptance": [
+        { "type": "regex_present", "path": "game/scripts/ui/RosterView.gd", "pattern": "roster" },
+        { "type": "regex_present", "path": "game/scripts/ui/RosterView.gd", "pattern": "dupes" },
+        { "type": "regex_present", "path": "game/scenes/roster/Roster.tscn", "pattern": "RosterView\\.gd" },
+        { "type": "no_forbidden_pattern", "path": "game/scenes/roster/Roster.tscn", "pattern": "res://game/" },
+        { "type": "scene_tree_resolves", "path": "game/scenes/roster/Roster.tscn" }
+      ]
+    },
+    {
+      "id": "U08",
+      "goal": "实现 Team 页面与场景",
+      "outputs": [
+        { "path": "game/scripts/ui/TeamView.gd", "op": "create" },
+        { "path": "game/scenes/team/Team.tscn", "op": "create" }
+      ],
+      "deps": ["U01"],
+      "model_tier": "small",
+      "contract_ref": "tasks/game-m1-hub-gacha.json#Team",
+      "context_files": ["game/scripts/autoload/GameState.gd"],
+      "acceptance": [
+        { "type": "regex_present", "path": "game/scripts/ui/TeamView.gd", "pattern": "team_changed" },
+        { "type": "regex_present", "path": "game/scripts/ui/TeamView.gd", "pattern": "team" },
+        { "type": "regex_present", "path": "game/scenes/team/Team.tscn", "pattern": "TeamView\\.gd" },
+        { "type": "no_forbidden_pattern", "path": "game/scenes/team/Team.tscn", "pattern": "res://game/" },
+        { "type": "scene_tree_resolves", "path": "game/scenes/team/Team.tscn" }
+      ]
+    },
+    {
+      "id": "U09",
+      "goal": "把 Main 改成页面容器",
+      "outputs": [
+        { "path": "game/scripts/ui/MainView.gd", "op": "modify" },
+        { "path": "game/scenes/main/Main.tscn", "op": "modify" }
+      ],
+      "deps": ["U05", "U06", "U07", "U08"],
+      "model_tier": "large",
+      "contract_ref": "tasks/game-m1-hub-gacha.json#MainView",
+      "context_files": [
+        "game/scripts/ui/MainView.gd",
+        "game/scenes/main/Main.tscn",
+        "game/scenes/hub/Hub.tscn",
+        "game/scenes/gacha/Gacha.tscn"
+      ],
+      "acceptance": [
+        { "type": "regex_present", "path": "game/scripts/ui/MainView.gd", "pattern": "func goto" },
+        { "type": "regex_present", "path": "game/scripts/ui/MainView.gd", "pattern": "func back_to_hub" },
+        { "type": "regex_present", "path": "game/scenes/main/Main.tscn", "pattern": "Hub\\.tscn" },
+        { "type": "regex_present", "path": "game/scenes/main/Main.tscn", "pattern": "Gacha\\.tscn" },
+        { "type": "regex_present", "path": "game/scenes/main/Main.tscn", "pattern": "Roster\\.tscn" },
+        { "type": "regex_present", "path": "game/scenes/main/Main.tscn", "pattern": "Team\\.tscn" },
+        { "type": "no_forbidden_pattern", "path": "game/scenes/main/Main.tscn", "pattern": "res://game/" },
+        { "type": "scene_tree_resolves", "path": "game/scenes/main/Main.tscn" }
+      ]
+    },
+    {
+      "id": "U10",
+      "goal": "把池的自选加成改为 0.5",
+      "outputs": [{ "path": "game/data/pools.json", "op": "modify" }],
+      "deps": [],
+      "model_tier": "small",
+      "contract_ref": "tasks/game-m1-hub-gacha.json#数据",
+      "context_files": ["game/data/pools.json"],
+      "acceptance": [
+        { "type": "json_equals", "path": "game/data/pools.json", "json_path": "$..self_select_bonus", "value": 0.5 }
+      ]
+    },
+    {
+      "id": "U11",
+      "goal": "扩展测试到 M1 的 8 条断言",
+      "outputs": [{ "path": "game/tests/test_runner.gd", "op": "modify" }],
+      "deps": ["U01", "U02", "U03", "U04", "U05", "U06", "U07", "U08", "U09", "U10"],
+      "model_tier": "large",
+      "contract_ref": "tasks/game-m1-hub-gacha.json#测试",
+      "context_files": [
+        "game/tests/test_runner.gd",
+        "game/scripts/autoload/GachaService.gd",
+        "game/scripts/autoload/SaveManager.gd"
+      ],
+      "acceptance": [
+        { "type": "regex_present", "path": "game/tests/test_runner.gd", "pattern": "save_slot" },
+        { "type": "regex_present", "path": "game/tests/test_runner.gd", "pattern": "load_slot" },
+        { "type": "regex_present", "path": "game/tests/test_runner.gd", "pattern": "set_seed" },
+        { "type": "regex_present", "path": "game/tests/test_runner.gd", "pattern": "pity" },
+        { "type": "no_forbidden_pattern", "path": "game/tests/test_runner.gd", "pattern": "@onready|(?<!root\\.)get_node\\(" }
+      ]
+    },
+    {
+      "id": "U12",
+      "goal": "把 GachaService 与 SaveManager 注册为 autoload",
+      "outputs": [{ "path": "game/project.godot", "op": "modify" }],
+      "deps": ["U03", "U04"],
+      "model_tier": "small",
+      "contract_ref": "tasks/game-m1-hub-gacha.json#硬性约束",
+      "context_files": [
+        "game/project.godot",
+        "game/scripts/autoload/GachaService.gd",
+        "game/scripts/autoload/SaveManager.gd"
+      ],
+      "acceptance": [
+        { "type": "regex_present", "path": "game/project.godot", "pattern": "GachaService=\"\\*res://scripts/autoload/GachaService.gd\"" },
+        { "type": "regex_present", "path": "game/project.godot", "pattern": "SaveManager=\"\\*res://scripts/autoload/SaveManager.gd\"" }
+      ]
+    }
+  ]
+}

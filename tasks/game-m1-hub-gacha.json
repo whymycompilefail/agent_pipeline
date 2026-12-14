@@ -1,0 +1,110 @@
+{
+  "slug": "game-m1-hub-gacha",
+  "cwd": "D:/game_engine",
+  "artifacts_dir": "D:/game_engine/runs/game-m1-hub-gacha",
+  "preconditions": [
+    {
+      "name": "godot_4_7_2_available",
+      "cmd": [
+        "C:/AI/cpu_train_env/Scripts/python.exe",
+        "-c",
+        "import subprocess,sys; o=subprocess.run([r'D:/tools/godot/godot.cmd','--version'],capture_output=True,text=True); t=o.stdout+o.stderr; print(t.strip()); sys.exit(0 if '4.7.2' in t else 1)"
+      ],
+      "expect_exit": 0,
+      "timeout": 60
+    },
+    {
+      "name": "m0_project_present",
+      "cmd": [
+        "C:/AI/cpu_train_env/Scripts/python.exe",
+        "-c",
+        "import sys,pathlib; sys.exit(0 if pathlib.Path('game/project.godot').exists() else 1)"
+      ],
+      "expect_exit": 0,
+      "timeout": 30
+    },
+    {
+      "name": "model_18091_up",
+      "cmd": [
+        "C:/AI/cpu_train_env/Scripts/python.exe",
+        "-c",
+        "import json,sys,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:18091/health',timeout=5)); print(d); sys.exit(0 if d.get('status')=='ok' else 1)"
+      ],
+      "expect_exit": 0,
+      "timeout": 30
+    }
+  ],
+  "postconditions": [
+    {
+      "name": "godot_import_clean",
+      "cmd": [
+        "D:/tools/godot/godot.cmd",
+        "--headless",
+        "--path",
+        "game",
+        "--import"
+      ],
+      "expect_exit": 0,
+      "forbid_regex": "(?m)^(SCRIPT ERROR|ERROR:(?!.*resources still in use))",
+      "timeout": 300
+    },
+    {
+      "name": "godot_quit_clean",
+      "cmd": [
+        "D:/tools/godot/godot.cmd",
+        "--headless",
+        "--path",
+        "game",
+        "--quit"
+      ],
+      "expect_exit": 0,
+      "forbid_regex": "(?m)^(SCRIPT ERROR|ERROR:(?!.*resources still in use))",
+      "timeout": 180
+    },
+    {
+      "name": "headless_tests_pass",
+      "cmd": [
+        "D:/tools/godot/godot.cmd",
+        "--headless",
+        "--path",
+        "game",
+        "--script",
+        "res://tests/test_runner.gd"
+      ],
+      "expect_exit": 0,
+      "forbid_regex": "(?m)^(SCRIPT ERROR|ERROR:(?!.*resources still in use))",
+      "timeout": 300
+    },
+    {
+      "name": "required_files_exist",
+      "cmd": [
+        "C:/AI/cpu_train_env/Scripts/python.exe",
+        "-c",
+        "import sys,pathlib; req=['game/scripts/autoload/SaveManager.gd','game/scripts/autoload/GachaService.gd','game/scripts/ui/HubView.gd','game/scripts/ui/GachaView.gd','game/scripts/ui/RosterView.gd','game/scripts/ui/TeamView.gd','game/scenes/hub/Hub.tscn','game/scenes/gacha/Gacha.tscn','game/scenes/roster/Roster.tscn','game/scenes/team/Team.tscn']; missing=[p for p in req if not pathlib.Path(p).exists()]; print('missing',missing); sys.exit(1 if missing else 0)"
+      ],
+      "expect_exit": 0,
+      "timeout": 30
+    }
+  ],
+  "agent": {
+    "cmd": [
+      "node",
+      "D:/agent_pipeline/tools/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js",
+      "--profile",
+      "headless",
+      "--permission-mode",
+      "danger-full-access",
+      "--approval-policy",
+      "never",
+      "{prompt}"
+    ],
+    "env": {
+      "DSH_HOME": "D:/agent_pipeline/tools/dsh_home",
+      "LOCAL_API_KEY": "sk-local",
+      "DSH_PERMISSION_MODE": "danger-full-access",
+      "DLG_MINI_URL": "http://127.0.0.1:18092"
+    },
+    "timeout": 3600,
+    "prompt": "任务：在 D:/game_engine/game 实现 M1（抽卡 + 主界面）。M0 骨架已完成并通过测试，M1 只做 Hub、抽卡、角色库、编队、存档/读档/重抽。不做战斗、不做剧情、不做正式美术。\n\n先读：\n- D:/game_engine/计划：游戏内容开发.txt（M1 任务卡、数据结构、验收标准）\n- D:/game_engine/设定：世界观.txt（只读，不改）\n- D:/game_engine/game/scripts 下现有全部脚本（必须兼容现有 ContentDB/CharacterDef/GachaPoolDef）\n- D:/game_engine/.trae/skills/godot-gdscript-headless-testing/SKILL.md\n\n工作范围：只允许写 D:/game_engine/game/ 下的文件。不要改 D:/game_engine 下的文档、ui-mockups、.trae、agent_pipeline。\n\n## 接口契约（必须严格实现，名字与字段不可改）\n\n### GameState（autoload，禁止声明 class_name）\n字段：\n- current_stage: String\n- currency: Dictionary，键 gems，初始 {\"gems\": 10000}\n- roster: Array[Dictionary]，每项 {instance_id:String, character_id:String, fidelity:int, level:int, dupes:int}\n- team: Array[String]，存 instance_id，最多 3 个\n- pity_counters: Dictionary，pool_id -> int\n- unlocked_pools: Array[String]，初始为全部池\n把 M0 的 roster_ids 替换为 roster。\n\n### EventBus（autoload，禁止声明 class_name）\n保留 M0 已有信号，新增：\n- gacha_pulled(results: Array)\n- currency_changed(currency: Dictionary)\n- team_changed\n- save_completed(slot: int)\n- toast_requested(text: String)\n\n### GachaService（autoload，禁止声明 class_name）\n- func set_seed(s: int) -> void\n- func get_pity(pool_id: String) -> int\n- func pull(pool_id: String, count: int, self_select_id: String = \"\") -> Array[Dictionary]\n返回项字段：character_id、rarity、fidelity、is_new、is_pity、is_self_select。\n\n抽卡规则（必须逐条实现）：\n1. 稀有度按 pool.base_rates 加权随机；键是字符串 \"1\"/\"2\"/\"3\"。\n2. 保底：每次抽取后该池 pity 计数 +1；当本次抽取能使计数达到 pool.pity_count（80）时，本次强制 rarity 为池内最高稀有度，并把该池 pity 归零；任何一次抽到最高稀有度时 pity 归零。十连按 10 次单抽逐次判定，不是整体判定。\n3. 自选：self_select_id 非空、在池内、且本次抽到的 rarity 等于该角色 rarity 时，以 pool.self_select_bonus 的概率把结果锁定为该角色；否则在该 rarity 的池内角色中均匀随机。bonus 必须从 pool 读，不许写死。\n4. 溢出：character_id 已在 roster 中时 dupes += 1、is_new = false、不新增条目；否则新建条目，instance_id 用 \"inst_\" + character_id + \"_\" + 自增序号，is_new = true。\n5. 十连：count = 10 时执行 10 次单抽并返回 10 条结果。\n6. 消耗：单抽 1 gems，十连 10 gems；不足时不抽，发出 toast_requested(\"抽数不足\")，返回空数组。\n7. RNG 必须是成员 RandomNumberGenerator；set_seed 后同 seed 同输入必须得到相同结果（测试要复现）。\n\n### SaveManager（autoload，禁止声明 class_name）\n- func save_slot(slot: int) -> bool\n- func load_slot(slot: int) -> bool\n- func delete_slot(slot: int) -> bool\n- func list_slots() -> Array[int]\n存档路径 user://saves/slot_<N>.json；原子写入（先写 .tmp 再 DirAccess.rename_absolute 覆盖）；顶层 version = 1；字段对齐计划文档的 SaveData：version、player_name、current_stage、currency、roster、team、pity_counters、unlocked_pools、archive_flags、created_at、updated_at。load_slot 成功时把数据写回 GameState 并发出 save_loaded(slot)。\n\n### MainView / 页面切换（scenes/main/Main.tscn 改成页面容器）\n- func goto(page: String) -> void，page 取值 hub / gacha / roster / team\n- func back_to_hub() -> void\n四个页面场景都实例化进 Main，同一时刻只显示一个。\n\n### Hub（scenes/hub/Hub.tscn + scripts/ui/HubView.gd）\n五个入口：召唤 / 角色 / 编队 / 活动 / 锻造。召唤、角色、编队切换页面；活动、锻造只弹 toast_requested(\"未开放\")。\n\n### Gacha（scenes/gacha/Gacha.tscn + scripts/ui/GachaView.gd）\n- 卡池下拉或按钮切换三个池\n- 单抽、十连按钮\n- 自选：列出当前池角色，可选一个或不选\n- 显示当前池 pity 进度与 gems 余额\n- 结果区展示最近一次抽卡结果，标出新角色、保底、自选命中\n- 概率和 pity 数值全部来自 GachaPoolDef，不在 UI 硬编码\n\n### Roster（scenes/roster/Roster.tscn + scripts/ui/RosterView.gd）\n角色列表（按 roster 条目显示，重复角色显示 dupes 数量），点击显示详情（名字、world、species、fidelity、concept_tags、lore、等级）。\n\n### Team（scenes/team/Team.tscn + scripts/ui/TeamView.gd）\n从 roster 选最多 3 个 instance 编队，再次点击取消；保存写回 GameState.team 并发 team_changed；空编队时给提示。\n\n## 数据\n修改 game/data/pools.json：把每个池的 self_select_bonus 从 0.0 改成 0.5。其余字段不变。\n不要改 starter_characters.json 的角色内容。\n\n## 测试\n扩展 game/tests/test_runner.gd，保留 M0 的全部断言（不回归），新增 M1 断言：\n1. 抽卡：set_seed(12345) 后单抽 1 次返回 1 条、字段齐全、gems 减 1。\n2. 保底：把某池 pity 设为 79 再抽 1 次，结果 rarity 必须是池内最高稀有度，且抽后 pity 归零。\n3. 自选：set_seed 固定，self_select_bonus = 1.0 临时覆盖时（在测试里改 pool 对象的内存值，不写回 JSON），自选角色在对应稀有度下必出。\n4. 同 seed 复现：reset 状态 + set_seed(777) 十连两次，两次 character_id 序列必须完全一致。\n5. 溢出：同一角色抽两次，roster 只有 1 条且 dupes == 1。\n6. 存档往返：save_slot(1) 后清空 GameState 再 load_slot(1)，roster/team/pity_counters/currency 完全一致。\n7. 重抽：save_slot(2) → set_seed(1) 十连 → load_slot(2) → set_seed(2) 十连，两次十连结果必须不同。\n8. 文件存在：scenes 下四个页面 tscn 存在。\n测试必须能重复运行且互不影响（每个用例前重置 GameState）。失败用计数 + quit(1)，成功 quit(0)。\n\n## 运行并修复\n- D:/tools/godot/godot.cmd --headless --path game --import\n- D:/tools/godot/godot.cmd --headless --path game --quit\n- D:/tools/godot/godot.cmd --headless --path game --script res://tests/test_runner.gd\n如果 SCRIPT ERROR 或测试失败，修到退出码 0。\n\n## 硬性约束\n- GDScript 2.0 静态类型；避免从 Variant 推断类型。\n- autoload 脚本（EventBus、GameState、ContentDB、SaveManager、GachaService）禁止声明 class_name，否则报 Class hides an autoload singleton。\n- 不要在 UI 里写死概率、角色名、pity 数值。\n- 不使用真随机、不用 OS.get_ticks 做种子。\n- 占位美术用 ColorRect + Label，不要引用不存在的图片路径。\n- 不要改 game/ 以外的文件。\n\n## 完成输出\n1. 创建/修改的文件列表\n2. 三条命令的退出码\n3. 测试输出最后 25 行\n4. 未完成项或已知问题"
+  }
+}

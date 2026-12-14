@@ -1,0 +1,17 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90mD:/agent_pipeline/deepseek-harness[39m
+
+ [32m✓[39m [30m[45m thread-safe [49m[39m packages/acp/acp/tests/turns.spec.ts [2m([22m[2m43 tests[22m[2m | [22m[33m41 skipped[39m[2m)[22m[32m 187[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m2 passed[39m[22m[2m | [22m[33m41 skipped[39m[90m (43)[39m
+[2m   Start at [22m 18:05:28
+[2m   Duration [22m 4.01s[2m (transform 2.55s, setup 111ms, import 3.40s, tests 187ms, environment 0ms)[22m
+
+[33mThe plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the [1mresolve.tsconfigPaths[22m option. You can remove the plugin and set [1mresolve.tsconfigPaths: true[22m in your Vite config instead.[39m
+[33mThe plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the [1mresolve.tsconfigPaths[22m option. You can remove the plugin and set [1mresolve.tsconfigPaths: true[22m in your Vite config instead.[39m
+[33mThe plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the [1mresolve.tsconfigPaths[22m option. You can remove the plugin and set [1mresolve.tsconfigPaths: true[22m in your Vite config instead.[39m
+
+
+[pinned] turns.spec.ts:963 «a pre-step-rejected prompt settles instead of hanging» + :987 «rejects a prompt when pre-step fails inside its open turn»
+[log] D:\agent_pipeline\probes\evidence\P4-vitest-turns--pre-step.log

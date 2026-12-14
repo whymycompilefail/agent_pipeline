@@ -1,0 +1,16 @@
+# 依赖与上游源码（约 3.5 GB，一律不入库）
+deepseek-harness/
+tools/dsh/
+node_modules/
+
+# 运行态与个人数据
+tools/dsh_home/sessions/
+tools/dsh_home/storages/
+tools/dsh_home/.anonymous-user-id
+runs/
+*.log
+!probes/evidence/*.log
+
+# 系统
+.DS_Store
+Thumbs.db

@@ -1,0 +1,97 @@
+{
+  "slug": "game-m0-skeleton",
+  "cwd": "D:/game_engine",
+  "artifacts_dir": "D:/game_engine/runs/game-m0-skeleton",
+  "preconditions": [
+    {
+      "name": "godot_4_7_2_available",
+      "cmd": [
+        "C:/AI/cpu_train_env/Scripts/python.exe",
+        "-c",
+        "import subprocess,sys; o=subprocess.run([r'D:/tools/godot/godot.cmd','--version'],capture_output=True,text=True); t=o.stdout+o.stderr; print(t.strip()); sys.exit(0 if '4.7.2' in t else 1)"
+      ],
+      "expect_exit": 0,
+      "timeout": 60
+    },
+    {
+      "name": "game_project_absent",
+      "cmd": [
+        "C:/AI/cpu_train_env/Scripts/python.exe",
+        "-c",
+        "import sys,pathlib; sys.exit(1 if pathlib.Path('game/project.godot').exists() else 0)"
+      ],
+      "expect_exit": 0,
+      "timeout": 30
+    }
+  ],
+  "postconditions": [
+    {
+      "name": "godot_quit_clean",
+      "cmd": [
+        "D:/tools/godot/godot.cmd",
+        "--headless",
+        "--path",
+        "game",
+        "--quit"
+      ],
+      "expect_exit": 0,
+      "forbid_regex": "(?m)^(SCRIPT ERROR|ERROR:(?!.*resources still in use))",
+      "timeout": 120
+    },
+    {
+      "name": "headless_tests_pass",
+      "cmd": [
+        "D:/tools/godot/godot.cmd",
+        "--headless",
+        "--path",
+        "game",
+        "--script",
+        "res://tests/test_runner.gd"
+      ],
+      "expect_exit": 0,
+      "forbid_regex": "(?m)^(SCRIPT ERROR|ERROR:(?!.*resources still in use))",
+      "timeout": 180
+    },
+    {
+      "name": "required_files_exist",
+      "cmd": [
+        "C:/AI/cpu_train_env/Scripts/python.exe",
+        "-c",
+        "import sys,pathlib; req=['game/project.godot','game/scripts/autoload/EventBus.gd','game/scripts/autoload/GameState.gd','game/scripts/autoload/ContentDB.gd','game/scripts/data/CharacterDef.gd','game/scripts/data/GachaPoolDef.gd','game/scenes/main/Main.tscn','game/data/starter_characters.json','game/data/pools.json','game/tests/test_runner.gd']; missing=[p for p in req if not pathlib.Path(p).exists()]; print('missing',missing); sys.exit(1 if missing else 0)"
+      ],
+      "expect_exit": 0,
+      "timeout": 30
+    },
+    {
+      "name": "content_counts",
+      "cmd": [
+        "C:/AI/cpu_train_env/Scripts/python.exe",
+        "-c",
+        "import json,sys; c=json.load(open('game/data/starter_characters.json',encoding='utf-8')); p=json.load(open('game/data/pools.json',encoding='utf-8')); print(len(c),len(p)); sys.exit(0 if len(c)>=6 and len(p)>=3 else 1)"
+      ],
+      "expect_exit": 0,
+      "timeout": 30
+    }
+  ],
+  "agent": {
+    "cmd": [
+      "node",
+      "D:/agent_pipeline/tools/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js",
+      "--profile",
+      "headless",
+      "--permission-mode",
+      "danger-full-access",
+      "--approval-policy",
+      "never",
+      "{prompt}"
+    ],
+    "env": {
+      "DSH_HOME": "D:/agent_pipeline/tools/dsh_home",
+      "LOCAL_API_KEY": "sk-local",
+      "DSH_PERMISSION_MODE": "danger-full-access",
+      "DLG_MINI_URL": "http://127.0.0.1:18092"
+    },
+    "timeout": 2400,
+    "prompt": "任务：在 D:/game_engine 下创建 Godot 4.7.2 项目骨架 game/。只做 M0，不做玩法。\n\n先读：\n- D:/game_engine/计划：游戏内容开发.txt（M0 任务卡）\n- D:/game_engine/设定：世界观.txt（只读，不改）\n- D:/game_engine/.trae/skills/godot-gdscript-headless-testing/SKILL.md\n- D:/game_engine/.trae/skills/godot-gdscript/SKILL.md\n\n工作范围：只允许写 D:/game_engine/game/ 下的文件。不要改 D:/game_engine 下的文档、ui-mockups、.trae。\n\n交付：\n1. game/project.godot\n   - Godot 4.7.2\n   - 主场景 res://scenes/main/Main.tscn\n   - 1920x1080，stretch mode canvas_items，aspect keep\n   - autoload：EventBus、ContentDB、GameState（按这个顺序）\n2. 目录：scenes/main、scripts/autoload、scripts/data、scripts/ui、data、tests\n3. 脚本：\n   - scripts/autoload/EventBus.gd：typed signals，至少 roster_changed、save_loaded(slot:int)、content_loaded\n   - scripts/data/CharacterDef.gd：class_name CharacterDef extends Resource；字段 id/display_name/world/species/fidelity/rarity/concept_tags/base_stats/skills/lore/portrait_path/chibi_path\n   - scripts/data/GachaPoolDef.gd：class_name GachaPoolDef extends Resource；字段 id/display_name/unlock_stage/character_ids/base_rates/pity_count/self_select_enabled/self_select_bonus\n   - scripts/autoload/ContentDB.gd：加载 res://data/starter_characters.json 和 res://data/pools.json，构造 CharacterDef/GachaPoolDef；提供 all_characters()、all_pools()、get_character(id)、get_pool(id)；加载失败 push_error 并保持空数组\n   - scripts/autoload/GameState.gd：只保存 current_stage、currency、roster_ids、team_ids；不实现抽卡/存档\n   - scripts/ui/MainView.gd + scenes/main/Main.tscn：一个 Control + Label \"Project Vaketh — M0\"，无玩法\n4. 数据：\n   - data/starter_characters.json：6 个占位角色，ID char_earth_01/02、char_alien_01/02、char_parallel_01/02；display_name 用“占位角色A-F”；world 分别为 地球/异星位面/平行宇宙；species 占位；fidelity 1-3；rarity 1-3；concept_tags 至少 1 个占位词；base_stats 用 hp/atk/def；skills 空数组；lore 一句话；portrait_path/chibi_path 用空字符串\n   - data/pools.json：3 个池 pool_earth/pool_alien/pool_parallel，unlock_stage stage_01/02/03，character_ids 分别对应两个角色，pity_count 80，self_select_enabled true，base_rates {\"1\":0.7,\"2\":0.25,\"3\":0.05}\n5. 测试：\n   - tests/test_runner.gd：extends SceneTree；按 skill 的 Pattern 1；直接读 JSON（FileAccess）断言 6 角色、3 池、必需字段、pool 的 character_ids 都能在角色表里找到；失败 quit(1)，成功 quit(0)\n6. 运行并修复：\n   - D:/tools/godot/godot.cmd --headless --path game --import\n   - D:/tools/godot/godot.cmd --headless --path game --quit\n   - D:/tools/godot/godot.cmd --headless --path game --script res://tests/test_runner.gd\n   - 如果 SCRIPT ERROR 或测试失败，修到退出码 0\n7. 不要做：抽卡逻辑、存档、战斗、剧情、正式美术、.tres、第三方插件。\n8. 完成后输出：创建的文件列表、三条命令的退出码、测试输出最后 20 行。\n\n约束：\n- 使用 GDScript 2.0 静态类型；避免 := 从 Variant 推断。\n- 不要用 assert() 做测试失败，按 skill 用计数 + quit(1)。\n- 不要修改 game/ 以外的文件。\n- 不要输出 ESCALATE。"
+  }
+}

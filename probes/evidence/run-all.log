@@ -1,0 +1,20 @@
+
+=== dsh capability probes ===
+探针  | 能力                                       | 结果     | 证据                                                                  
+P1    | tool-subagent spawn 子级是 fresh context   | PASS     | evidence\P1-vitest-subagent-spawn-in-process--fresh-child-does-not-inherit.log
+-------------------------------------------------------------------------------------------------------------------------------------------
+P2    | 完成通知只带最终回答（摘要上行）           | PASS     | evidence\P2-vitest-continuation-messages--reports-only-the-closing-text.log + evidence\P2-vitest-continuation-messages--records-the-exact.log
+P3    | 子级 preset 限制工具集                     | PASS     | evidence\P3-vitest-activation-presets--reaches-the-model-with-its-parent.log + evidence\P3-vitest-preset-selection--hides-preset-delegation.log
+P4    | agent/pre-step 阻断某一步并记录原因        | PASS     | evidence\P4-vitest-interception--reject-closes-the-claimed-prompt-turn.log + evidence\P4-vitest-turns--pre-step.log
+P5    | 流式逐 token 时间戳 + 中途 cancel          | PASS     | evidence\P5-script-probe_stream_timing.log                            
+
+P5 hooks (AbortSignal / per-token timing) found in dsh:
+  - deepseek-harness/packages/llm/llm/src/types.ts:594 — GenerateOptions.signal?: AbortSignal
+  - deepseek-harness/packages/llm/llm/src/index.ts:284 — adapter contract; :281 requires implementations to honor options.signal
+  - deepseek-harness/packages/llm/llm/src/index.ts:78 — 'llm/stream' waterfall over AsyncIterable<StreamChunk> (per-chunk interception, dispatched at :1162)
+  - deepseek-harness/packages/core/agent-loop/src/assistant-stream.ts:62 — { time: Date.now(), chunk } stamps every token; frame.time at :69
+  - deepseek-harness/packages/core/agent/src/runtime-types.ts:171 — AssistantStreamFrame chunk variant carries time + index
+  - deepseek-harness/packages/core/agent-loop/src/agent.ts:476 — emits agent/assistant-stream per frame
+
+evidence dir: D:\agent_pipeline\probes\evidence
+summary json: D:\agent_pipeline\probes\evidence\run-all.json

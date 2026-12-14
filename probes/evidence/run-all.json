@@ -1,0 +1,114 @@
+{
+  "ranAt": "2026-12-13T10:05:33.587Z",
+  "node": "v26.13.1",
+  "harness": "D:\\agent_pipeline\\deepseek-harness",
+  "results": [
+    {
+      "id": "P1",
+      "capability": "tool-subagent spawn 子级是 fresh context",
+      "status": "PASS",
+      "staticNotes": [
+        "deepseek-harness/packages/subagent/subagent-spawn-in-process/src/index.ts:46 — `readonly inheritsParentContext = false`",
+        "deepseek-harness/packages/subagent/subagent-spawn-in-process/src/index.ts:4 — module doc: \"its own session, own system prompt, zero parent context\""
+      ],
+      "steps": [
+        {
+          "target": "subagent-spawn-in-process.spec.ts:95 «a fresh child does NOT inherit the parent conversation (its log starts empty before the prompt)»",
+          "status": "PASS",
+          "detail": "1 test(s) passed",
+          "log": "D:\\agent_pipeline\\probes\\evidence\\P1-vitest-subagent-spawn-in-process--fresh-child-does-not-inherit.log"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "capability": "完成通知只带最终回答（摘要上行）",
+      "status": "PASS",
+      "staticNotes": [
+        "deepseek-harness/packages/subagent/subagent/src/continuation-messages.ts:152 — closing text is the only child content copied into the notice",
+        "deepseek-harness/packages/subagent/subagent/src/continuation-messages.ts:106-129 — notice is one summary line + closing text, no transcript"
+      ],
+      "steps": [
+        {
+          "target": "continuation-messages.spec.ts:41 «reports only the closing text with reasoning before the answer / a tool call after the answer»",
+          "status": "PASS",
+          "detail": "2 test(s) passed",
+          "log": "D:\\agent_pipeline\\probes\\evidence\\P2-vitest-continuation-messages--reports-only-the-closing-text.log"
+        },
+        {
+          "target": "continuation-messages.spec.ts:14 «records the exact <stopReason> stop reason without changing model content»",
+          "status": "PASS",
+          "detail": "5 test(s) passed",
+          "log": "D:\\agent_pipeline\\probes\\evidence\\P2-vitest-continuation-messages--records-the-exact.log"
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "capability": "子级 preset 限制工具集",
+      "status": "PASS",
+      "staticNotes": [
+        "deepseek-harness/packages/core/tools/src/contracts.ts:395 — ToolRestriction { allow?, deny? }",
+        "deepseek-harness/packages/subagent/subagent/src/child-agent.ts:223 — applyChildOverrides → childCtx.tools.restrict(composition.toolFilter)"
+      ],
+      "steps": [
+        {
+          "target": "activation-presets.spec.ts:73 «reaches the model with its parent's preset tools» (child request tools === ['preset_only'])",
+          "status": "PASS",
+          "detail": "1 test(s) passed",
+          "log": "D:\\agent_pipeline\\probes\\evidence\\P3-vitest-activation-presets--reaches-the-model-with-its-parent.log"
+        },
+        {
+          "target": "preset-selection.spec.ts:307 «hides preset delegation from schemas, guidance, and execution» (agent restriction / inherited / selected historical filter)",
+          "status": "PASS",
+          "detail": "3 test(s) passed",
+          "log": "D:\\agent_pipeline\\probes\\evidence\\P3-vitest-preset-selection--hides-preset-delegation.log"
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "capability": "agent/pre-step 阻断某一步并记录原因",
+      "status": "PASS",
+      "staticNotes": [
+        "deepseek-harness/packages/core/agent/src/runtime-types.ts:139-146 — PreStepDecision = { kind: 'reject' } | { kind: 'enter', messages } (no free-text reason field)",
+        "deepseek-harness/packages/core/agent/src/runtime-types.ts:351 — agent/pre-step waterfall signature"
+      ],
+      "steps": [
+        {
+          "target": "interception.spec.ts:254 «reject closes the claimed prompt turn without a step or model call» (turn/end reason === {kind:'blocked'})",
+          "status": "PASS",
+          "detail": "1 test(s) passed",
+          "log": "D:\\agent_pipeline\\probes\\evidence\\P4-vitest-interception--reject-closes-the-claimed-prompt-turn.log"
+        },
+        {
+          "target": "turns.spec.ts:963 «a pre-step-rejected prompt settles instead of hanging» + :987 «rejects a prompt when pre-step fails inside its open turn»",
+          "status": "PASS",
+          "detail": "2 test(s) passed",
+          "log": "D:\\agent_pipeline\\probes\\evidence\\P4-vitest-turns--pre-step.log"
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "capability": "流式逐 token 时间戳 + 中途 cancel",
+      "status": "PASS",
+      "staticNotes": [
+        "deepseek-harness/packages/llm/llm/src/types.ts:594 — GenerateOptions.signal?: AbortSignal",
+        "deepseek-harness/packages/llm/llm/src/index.ts:284 — adapter contract; :281 requires implementations to honor options.signal",
+        "deepseek-harness/packages/llm/llm/src/index.ts:78 — 'llm/stream' waterfall over AsyncIterable<StreamChunk> (per-chunk interception, dispatched at :1162)",
+        "deepseek-harness/packages/core/agent-loop/src/assistant-stream.ts:62 — { time: Date.now(), chunk } stamps every token; frame.time at :69",
+        "deepseek-harness/packages/core/agent/src/runtime-types.ts:171 — AssistantStreamFrame chunk variant carries time + index",
+        "deepseek-harness/packages/core/agent-loop/src/agent.ts:476 — emits agent/assistant-stream per frame"
+      ],
+      "steps": [
+        {
+          "target": "probes/probe_stream_timing.mjs (per-token arrival timings, tokens/s, AbortController cancel, server-side truncation)",
+          "status": "PASS",
+          "detail": "all checks passed",
+          "log": "D:\\agent_pipeline\\probes\\evidence\\P5-script-probe_stream_timing.log"
+        }
+      ]
+    }
+  ]
+}

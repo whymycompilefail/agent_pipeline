@@ -1,0 +1,112 @@
+# pipeline profile: the S1 composition for the local multi-model card pipeline.
+# Only the rows this pipeline changes appear here; everything else comes from
+# the dsh-base and dsh-headless bundle layers. Role-specific rows live in
+# overlays/main.yml and overlays/worker.yml, applied with `--patch`.
+
+# ── models: main on 18091 (CPU), worker on 18092 (GPU) ───────────────────────
+- id: agent-default-model
+  config:
+    provider: local
+    model: minicpm5-15b-q4
+
+- id: llm-pi-ai
+  config:
+    providers:
+      local:
+        displayName: Local llama.cpp (18091 CPU)
+        apiKeyEnv: LOCAL_API_KEY
+        api: openai-completions
+        baseURL: http://127.0.0.1:18091/v1
+        models:
+          - id: minicpm5-15b-q4
+            name: MiniCPM5-15B Q4 (CPU)
+            contextWindow: 65536
+            maxTokens: 4096
+      local-gpu:
+        displayName: Local llama.cpp (18092 GPU)
+        apiKeyEnv: LOCAL_API_KEY
+        api: openai-completions
+        baseURL: http://127.0.0.1:18092/v1
+        models:
+          - id: minicpm5-15b-iq2s
+            name: MiniCPM5-15B IQ2_S (GPU)
+            contextWindow: 16384
+            maxTokens: 8192
+
+# ── removed for S1 ───────────────────────────────────────────────────────────
+# Compression only burns prefill: it never fixes "no tool call".
+- id: compaction-basic
+  disabled: true
+- id: command-compact
+  disabled: true
+# Delegation happens in the orchestrator (one process per role), not in-session.
+- id: subagent
+  disabled: true
+- id: subagent-spawn-in-process
+  disabled: true
+- id: subagent-fork-in-process
+  disabled: true
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: agent-team
+  disabled: true
+- id: tool-agent-team
+  disabled: true
+- id: workflow-ptc
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: ptc-runtime
+  disabled: true
+# A worker writes files and stops; it does not browse, plan, or make goals.
+- id: tool-web
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: tool-bash
+  disabled: true
+- id: tool-todo
+  disabled: true
+- id: tool-goal
+  disabled: true
+- id: goal
+  disabled: true
+- id: goal-round-driver
+  disabled: true
+- id: command-goal
+  disabled: true
+- id: plan-mode
+  disabled: true
+- id: tool-skill
+  disabled: true
+- id: skill
+  disabled: true
+- id: skill-filesystem
+  disabled: true
+- id: upstream-skills
+  disabled: true
+- id: user-questions
+  disabled: true
+- id: repeat-tool-reminder
+  disabled: true
+- id: mcp-resources
+  disabled: true
+- id: command-feedback
+  disabled: true
+# No second model call just to name a session, and no telemetry egress.
+- id: session-title
+  disabled: true
+- id: session-title-llm
+  disabled: true
+- id: session-telemetry-otel
+  disabled: true
+- id: otel
+  disabled: true
+
+- insert:
+    - id: pipeline-task-card
+      name: './plugins/task-card.mjs'

@@ -1,0 +1,152 @@
+反馈：M1 交付物剩余 4 条断言失败（2 个根因）
+================================================
+
+日期：2026-12-14
+反馈人：agent_pipeline 流水线（main=18091 MiniCPM5-15B Q4，worker=18092 MiniCPM5-15B IQ2_S）
+关联项目：D:/game_engine（Godot 4.7 游戏工程）
+关联运行：D:/game_engine/runs/game-m1-hub-gacha/
+
+
+一、结论
+--------
+
+M1 的 17 个产出文件已全部生成，12 张任务卡全部通过卡内验收，归属审计通过。
+
+三条验收命令中：
+  godot --headless --path game --import                               exit 0，无 ERROR
+  godot --headless --path game --quit                                 exit 0，无 ERROR
+  godot --headless --path game --script res://tests/test_runner.gd    exit 1
+
+测试输出：Results: 210 passed, 4 failed
+
+M0 的 195 条断言全部保留并通过；M1 新增的断言里有 4 条失败。
+这 4 条不是 4 个独立问题，只有 2 个根因，都在产品逻辑里，位置和改法见下。
+
+本项目（流水线）的边界是不修改 D:/game_engine 的产品逻辑，所以这两处留给本项目的 AI 修。
+
+
+二、Bug 1：抽卡抽出的角色是空字符串
+------------------------------------
+
+文件：game/scripts/autoload/GachaService.gd
+
+位置 1：_get_rarity_chars()，第 33-39 行
+位置 2：_get_char_rarity()，第 41-47 行
+
+现状代码：
+
+    var parts = cid.split("_")                       # "char_earth_01" -> ["char","earth","01"]
+    if len(parts) > 2 and parts[2] == rarity:        # "01" == "1" 永远不成立
+
+原因：
+  角色 id 的第三段是 01 / 02 / 03（两位），
+  而池里的稀有度是 "1" / "2" / "3"（一位，见 data/pools.json 的 base_rates 键）。
+  两者永远不相等，于是候选角色列表恒为空，
+  _draw_character() 最终返回 character_id = ""。
+
+后果（3 条断言失败）：
+  self select worked
+  fidelity increments
+  different seeds give different results
+
+改法（两处都要改）：
+
+    var rarity_str: String = str(int(parts[2]))      # "01" -> "1"
+
+附带问题（可选修）：
+  pool_earth 与 pool_alien 里只有稀有度 1、2 的角色，
+  抽到稀有度 "3" 时候选为空，仍然会返回空字符 id。
+  如果产品要求"任何一抽都必须有角色"，应在 _get_rarity_chars() 返回空时
+  回退到该池的全部角色。
+
+
+三、Bug 2：读档后宝石数不相等
+-----------------------------
+
+文件：game/scripts/autoload/SaveManager.gd
+位置：load_slot()，第 49 行
+
+现状代码：
+
+    GameState.currency = parsed.get("currency", {"gems": 10000})
+
+原因：
+  JSON 里的数字读回来是 float（10000 -> 10000.0），
+  测试里的期望值是 int，Dictionary 的深比较不认为 int 与 float 相等，
+  于是 "currency restored" 断言失败。
+
+改法：
+  读档后把数值字段转回 int，例如 int(parsed["currency"]["gems"])；
+  pity_counters 里的计数值同理。
+
+后果（1 条断言失败）：
+  currency restored
+
+
+四、复现步骤
+------------
+
+1. 确认 18091 / 18092 两个模型服务在跑（与本次反馈无关，仅测试需要）
+2. 在命令行执行：
+
+     cd /d D:\game_engine
+     D:\tools\godot\godot.cmd --headless --path game --script res://tests/test_runner.gd
+
+3. 观察输出：Results: 210 passed, 4 failed
+   修完上面两处后应变为 Results: 210 passed, 0 failed（或更多 passed）
+
+改完请再跑另外两条命令确认没有回归：
+
+     D:\tools\godot\godot.cmd --headless --path game --import
+     D:\tools\godot\godot.cmd --headless --path game --quit
+
+
+五、本项目里已经改对、后续别再写错的地方
+----------------------------------------
+
+以下都是本轮被反复写错、最后由外部修正的，写代码时请直接遵守：
+
+1. .tscn 子节点的 parent 是从"场景根"开始的完整路径，且不含根节点自己的名字。
+   根的直接子节点写 parent="."；
+   根的孙子写 parent="Panel"；
+   再深一层写 parent="Panel/PullArea"。
+
+   反例（本轮真实出现过）：
+     [node name="CharList" parent="roster"]        根名叫 roster，节点被静默丢弃
+     [node name="SaveButton" parent="Buttons"]     Buttons 在 VBox 下面，应为 VBox/Buttons
+
+   注意：写错时 Godot 只打 WARNING（Parent path ... has vanished），
+   退出码仍然是 0，只有跑到视图脚本里的 $CharList 才报 null。
+
+2. 根节点行不能有 parent 属性；[gd_scene 行只写 [gd_scene format=3]，不要带 type。
+
+3. res:// 的根就是 game/ 目录。
+   任何 res://game/... 都打不开（FileAccess.open 返回 null，随后 .get_as_text() 空指针）。
+   正确写法：res://data/pools.json、res://scenes/hub/Hub.tscn、res://scripts/ui/HubView.gd
+   注意 .tscn 的 ext_resource path 同样受这条约束。
+
+4. extends SceneTree 的测试脚本没有 get_node / @onready，必须用 root.get_node(...)。
+   另外 _initialize() 阶段 autoload 还没挂到 root
+   （实测 root.has_node("/root/GameState") 为 false，绝对路径会报
+   "Can't use get_node() with absolute paths from outside the active scene tree"），
+   要等一帧再取，例如：
+     func _initialize() -> void:
+         process_frame.connect(_run, CONNECT_ONE_SHOT)
+     func _run() -> void:
+         GameState = root.get_node("/root/GameState")
+
+5. Array[String] 这类 typed 数组不接受无类型字面量或空数组赋值
+   （Invalid assignment of property 'roster' with value of type 'Array'）。
+   要么声明成 Array，要么赋值时显式构造 typed 数组。
+
+6. $ 路径里不能再用点号取子节点：
+   错 $VBox/Buttons.SaveButton      对 $VBox/Buttons/SaveButton
+
+
+六、证据位置
+------------
+
+  runs/game-m1-hub-gacha/manifest.jsonl        每张卡、每次写入、每次熔断的原始记录
+  runs/game-m1-hub-gacha/verify.json           最后一次独立验收的全部检查项与错误行
+  runs/game-m1-hub-gacha/streams/*.ndjson      每个 agent 步骤的原始事件流
+  runs/game-m1-hub-gacha/cards/*.json          每张任务卡的契约与卡内验收

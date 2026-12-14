@@ -1,0 +1,17 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90mD:/agent_pipeline/deepseek-harness[39m
+
+ [32m✓[39m [30m[45m thread-safe [49m[39m packages/subagent/tool-subagent/tests/preset-selection.spec.ts [2m([22m[2m27 tests[22m[2m | [22m[33m24 skipped[39m[2m)[22m[32m 219[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m3 passed[39m[22m[2m | [22m[33m24 skipped[39m[90m (27)[39m
+[2m   Start at [22m 18:05:18
+[2m   Duration [22m 4.30s[2m (transform 2.76s, setup 107ms, import 3.67s, tests 219ms, environment 0ms)[22m
+
+[33mThe plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the [1mresolve.tsconfigPaths[22m option. You can remove the plugin and set [1mresolve.tsconfigPaths: true[22m in your Vite config instead.[39m
+[33mThe plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the [1mresolve.tsconfigPaths[22m option. You can remove the plugin and set [1mresolve.tsconfigPaths: true[22m in your Vite config instead.[39m
+[33mThe plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the [1mresolve.tsconfigPaths[22m option. You can remove the plugin and set [1mresolve.tsconfigPaths: true[22m in your Vite config instead.[39m
+
+
+[pinned] preset-selection.spec.ts:307 «hides preset delegation from schemas, guidance, and execution» (agent restriction / inherited / selected historical filter)
+[log] D:\agent_pipeline\probes\evidence\P3-vitest-preset-selection--hides-preset-delegation.log

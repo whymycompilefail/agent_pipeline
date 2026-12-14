@@ -1,0 +1,17 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90mD:/agent_pipeline/deepseek-harness[39m
+
+ [32m✓[39m [30m[45m thread-safe [49m[39m packages/core/agent-loop/tests/interception.spec.ts [2m([22m[2m23 tests[22m[2m | [22m[33m22 skipped[39m[2m)[22m[32m 40[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[2m | [22m[33m22 skipped[39m[90m (23)[39m
+[2m   Start at [22m 18:05:24
+[2m   Duration [22m 1.97s[2m (transform 1.21s, setup 187ms, import 1.44s, tests 40ms, environment 0ms)[22m
+
+[33mThe plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the [1mresolve.tsconfigPaths[22m option. You can remove the plugin and set [1mresolve.tsconfigPaths: true[22m in your Vite config instead.[39m
+[33mThe plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the [1mresolve.tsconfigPaths[22m option. You can remove the plugin and set [1mresolve.tsconfigPaths: true[22m in your Vite config instead.[39m
+[33mThe plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the [1mresolve.tsconfigPaths[22m option. You can remove the plugin and set [1mresolve.tsconfigPaths: true[22m in your Vite config instead.[39m
+
+
+[pinned] interception.spec.ts:254 «reject closes the claimed prompt turn without a step or model call» (turn/end reason === {kind:'blocked'})
+[log] D:\agent_pipeline\probes\evidence\P4-vitest-interception--reject-closes-the-claimed-prompt-turn.log

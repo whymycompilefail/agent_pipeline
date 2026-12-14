@@ -1,0 +1,22 @@
+# Role overlay: repair worker. Same model as the worker, but the tool surface is
+# cut to "look at the one file, then write it". A repair keeps failing by
+# investigating (glob/grep/pwsh) instead of landing an edit.
+- id: agent-default-model
+  config:
+    provider: local-gpu
+    model: minicpm5-15b-iq2s
+
+- id: system-prompt
+  config:
+    personaPrefix: |
+      你在修一个已知报错的文件。读完这一个文件，立刻用 write/edit 改，改完结束。
+      不要搜索、不要跑命令、不要检查别的文件。
+
+- id: pipeline-task-card
+  disabled: true
+
+- id: tool-pwsh
+  disabled: true
+
+- id: tool-fs-search
+  disabled: true
