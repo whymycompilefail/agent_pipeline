@@ -99,3 +99,7 @@ node probes/run-all.mjs
 3. **只验证了一个项目形态**：GDScript + 命令行验收；换语言需要重写 `lib/checks.mjs` 的 `parses`。
 4. **small 层（2B）未接入**：18093 预留，S2 再做。
 5. 端口、模型文件名、绝对路径都是本机实测值，换机器要改 `pipeline/run.mjs` 顶部的 `ROUTES` / `MODEL_IDENTITY`。
+
+## License
+
+MIT，见 [LICENSE](LICENSE)。
